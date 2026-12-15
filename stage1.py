@@ -626,10 +626,15 @@ def make_figure(lims):
                 for p in P_VALUES:
                     v = [x for x in d[p].values() if isinstance(x, float)]
                     ax.scatter([p + off] * len(v), v, s=8, color=col, alpha=0.35)
-                med = [np.median([x for x in d[p].values() if isinstance(x, float)])
-                       if any(isinstance(x, float) for x in d[p].values()) else np.nan
-                       for p in P_VALUES]
-                ax.plot(P_VALUES, med, "-o", color=col, label="%s (median)" % kind)
+                # Median only where at most 2 of 10 networks have no crossing (section 10 rule).
+                med = []
+                for p in P_VALUES:
+                    v = [x for x in d[p].values() if isinstance(x, float)]
+                    med.append(np.median(v) if len(d[p]) - len(v) <= 2 else np.nan)
+                lab = "%s (median)" % kind
+                if np.all(np.isnan(med)):
+                    lab = "%s: no crossing in most networks" % kind
+                ax.plot(P_VALUES, med, "-o", color=col, label=lab)
             ax.set_yscale("log", base=2)
             ax.set_title("N = %d, %s" % (N, limit))
             ax.set_ylabel("cluster size")
